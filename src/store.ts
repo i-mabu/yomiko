@@ -2,9 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 
-// ==========================================
 // 💾 設定の永続化
-// ==========================================
 // yomiko の設定ストア。Node 標準 SQLite（node:sqlite）を使う。
 // テーブル構成と値の意味は従来版と互換（data/yomiko.db をそのまま開ける）。
 export interface GuildSettings {
@@ -108,9 +106,7 @@ export class YomikoStore {
     return new Date().toISOString();
   }
 
-  // ------------------------------------------
   // ⚙️ サーバー別設定
-  // ------------------------------------------
   getGuildSettings(guildId: string): GuildSettings {
     const row = this.stmt(
       "SELECT speaker, volume, speed, pitch, enabled FROM guild_settings WHERE guild_id = ?",
@@ -171,9 +167,7 @@ export class YomikoStore {
     return next;
   }
 
-  // ------------------------------------------
   // 📢 チャンネルの読み上げ対象設定
-  // ------------------------------------------
   getChannelMode(guildId: string, channelId: string): ChannelMode | null {
     const row = this.stmt(
       "SELECT mode FROM guild_channels WHERE guild_id = ? AND channel_id = ?",
@@ -205,9 +199,7 @@ export class YomikoStore {
     return rows.map((row) => ({ channelId: row.channelId, mode: row.mode }));
   }
 
-  // ------------------------------------------
   // 🚫 ユーザーの除外設定
-  // ------------------------------------------
   isUserBlocked(guildId: string, userId: string): boolean {
     const row = this.stmt(
       "SELECT blocked FROM guild_users WHERE guild_id = ? AND user_id = ?",
@@ -242,9 +234,7 @@ export class YomikoStore {
     return anyAllow.length > 0;
   }
 
-  // ------------------------------------------
   // 🎤 ユーザー別の声設定
-  // ------------------------------------------
   getUserVoice(guildId: string, userId: string): UserVoice {
     const row = this.stmt(
       "SELECT speaker, volume, speed, pitch FROM user_voices WHERE guild_id = ? AND user_id = ?",
@@ -302,9 +292,7 @@ export class YomikoStore {
     );
   }
 
-  // ------------------------------------------
   // 📖 読み替え辞書
-  // ------------------------------------------
   addDict(guildId: string, word: string, reading: string): void {
     this.stmt(
       `INSERT INTO dict (guild_id, word, reading, updated_at) VALUES (?, ?, ?, ?)

@@ -1,6 +1,4 @@
-// ==========================================
-// ⌨️ コマンド処理
-// ==========================================
+// 🤖 ⌨️ コマンド処理
 
 import {
   ActionRowBuilder,
@@ -42,7 +40,7 @@ const EMBED_FOOTER = "🔊 よみこ";
 const ADMIN_ONLY_MESSAGE = "この操作はサーバー管理者のみ実行できます。";
 const NOT_CONNECTED_MESSAGE = "現在、このサーバーでは読み上げをしていません。";
 
-// ⏳ 応答済み・defer 済みの interaction に reply() すると
+// 💡 ⏳ 応答済み・defer 済みの interaction に reply() すると
 // InteractionAlreadyReplied で失敗するため、状態に応じて振り分ける。
 // 時間のかかるコマンド（join / speakers / voicevox）は呼び出し側で
 // deferReply してから処理し、ここで editReply で確定させる。
@@ -140,7 +138,7 @@ export function getVoiceChannelId(
   return member?.voice.channelId ?? null;
 }
 
-// ⌨️ スラッシュ・ボタン・`!` コマンドで共通の応答口。
+// 🤖 ⌨️ スラッシュ・ボタン・`!` コマンドで共通の応答口。
 // respond が呼び出し側の返信方法（ephemeral / 公開 Embed）の違いを隠す。
 export interface CommandTarget {
   guild: Guild;
@@ -1056,7 +1054,7 @@ export async function doPing(
 
 const ADMIN = PermissionFlagsBits.Administrator;
 
-// ⌨️ スラッシュコマンド定義。登録は sync-commands.ts が一括で行う
+// 🤖 ⌨️ スラッシュコマンド定義。登録は sync-commands.ts が一括で行う
 // （起動時の自動同期はしない）。
 export const yomikoCommands: SlashCommandBuilder[] = [
   new SlashCommandBuilder()
@@ -1299,7 +1297,7 @@ export const yomikoCommands: SlashCommandBuilder[] = [
   new SlashCommandBuilder()
     .setName("ping")
     .setDescription("Botの応答状態を確認します。"),
-  // ⌨️ addXxxOption / addSubcommand を呼ぶと推論型が SlashCommandBuilder
+  // 🗄️ ⌨️ addXxxOption / addSubcommand を呼ぶと推論型が SlashCommandBuilder
   // ではなくなる（discord.js の仕様）ため、配列全体をキャストする。
 ] as unknown as SlashCommandBuilder[];
 
@@ -1337,7 +1335,7 @@ export async function handleChatInputCommand(
   const target = slashTarget(interaction, guild);
   switch (interaction.commandName) {
     case "join":
-      // ⏳ VC 接続の Ready 待ちは Discord の応答期限（3秒）を超えうるため
+      // 🌐 ⏳ VC 接続の Ready 待ちは Discord の応答期限（3秒）を超えうるため
       // 先に defer する。defer しないと接続できても応答だけ失敗する。
       await interaction.deferReply({ ephemeral: true });
       await doJoin(ctx, target);
@@ -1520,7 +1518,7 @@ export async function handleButton(
   const target = buttonTarget(interaction, guild);
   switch (interaction.customId) {
     case "join_button":
-      // ⏳ スラッシュ版 join と同じ理由で先に defer する。
+      // 🤖 ⏳ スラッシュ版 join と同じ理由で先に defer する。
       await interaction.deferReply({ ephemeral: true });
       await doJoin(ctx, target);
       return;

@@ -18,9 +18,7 @@ import { ttsCacheKey, TtsCache } from "../ttsCache.js";
 import { VoicevoxClient, VoicevoxError } from "../voicevox.js";
 import { parseDurationMs } from "../config.js";
 
-// ==========================================
 // 🧪 基盤モジュールのテスト
-// ==========================================
 
 function tempDir(): string {
   return mkdtempSync(join(tmpdir(), "yomiko-test-"));

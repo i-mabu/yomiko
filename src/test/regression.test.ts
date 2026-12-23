@@ -23,15 +23,13 @@ import {
   DEFAULT_CACHE_MAX_BYTES,
 } from "../config.js";
 
-// ==========================================
 // 🧪 回帰テスト（過去に踏んだ不具合の再発防止）
-// ==========================================
 
 function tempDir(): string {
   return mkdtempSync(join(tmpdir(), "yomiko-regression-"));
 }
 
-// --- WAV 組み立てヘルパー（チャンク順や宣言サイズを細かく制御する） ---
+// 📌 WAV 組み立てヘルパー（チャンク順や宣言サイズを細かく制御する）
 function chunk(id: string, payload: Buffer): Buffer {
   const header = Buffer.alloc(8);
   header.write(id, 0, "ascii");

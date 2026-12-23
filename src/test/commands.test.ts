@@ -2,9 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { yomikoCommands } from "../commands.js";
 
-// ==========================================
-// ⌨️ コマンド定義の同一性テスト
-// ==========================================
+// 🧪 ⌨️ コマンド定義の同一性テスト
 // スラッシュコマンドの登録 JSON は Discord 側の表示・権限・選択肢を
 // 決める契約そのもの。作り直し前（パリティ基準）の定義と
 // 機械的に一致することを、期待値リテラルとの deepEqual で固定する。

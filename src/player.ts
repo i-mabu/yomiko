@@ -1,6 +1,4 @@
-// ==========================================
 // 🔊 再生層
-// ==========================================
 // yomiko の再生層。ギルドごとの読み上げキューと VC 再生を管理する。
 // 流れ: キュー → TTSキャッシュ（無ければ VOICEVOX 合成）→ WAV→PCM 変換
 // → @discordjs/voice で再生。
@@ -28,7 +26,7 @@ const sleep = (ms: number): Promise<void> =>
 
 // 🔊 1文の再生完了を待つ上限（元の Go 版の文全体 45 秒相当）。
 const PLAY_TIMEOUT_MS = 45_000;
-// ⏳ VC 接続の Ready 待ち上限。
+// 🌐 ⏳ VC 接続の Ready 待ち上限。
 const JOIN_TIMEOUT_MS = 15_000;
 // 🔊 再生失敗時の試行回数（初回＋リトライ1回）と間隔。
 const MAX_PLAY_ATTEMPTS = 2;
@@ -218,7 +216,7 @@ export class GuildPlayer {
         connection.destroy();
         return false;
       }
-      // ⏳ Ready 待ちの間に leave / destroy されていたら確定しない。
+      // 💡 ⏳ Ready 待ちの間に leave / destroy されていたら確定しない。
       if (this.destroyed) {
         connection.destroy();
         return false;
@@ -235,7 +233,7 @@ export class GuildPlayer {
     }
   }
 
-  // ⏳ 切断状態になったら、再接続中（Signalling / Connecting）への遷移を
+  // 🌐 ⏳ 切断状態になったら、再接続中（Signalling / Connecting）への遷移を
   // 少し待ち、戻らなければゾンビ接続を残さず後始末する
   // （@discordjs/voice の推奨パターン）。
   private async handleDisconnected(connection: VoiceConnection): Promise<void> {
@@ -388,7 +386,7 @@ export class GuildPlayer {
               lastError = null;
               break;
             }
-            // ⏭️ スキップされたらリトライしない。
+            // 💡 ⏭️ スキップされたらリトライしない。
             if (this.skipRequested) {
               this.skipRequested = false;
               lastError = null;
@@ -475,7 +473,7 @@ export class GuildPlayer {
     try {
       await entersState(player, AudioPlayerStatus.Idle, PLAY_TIMEOUT_MS);
     } catch (error) {
-      // ⏳ タイムアウト等で待ちを諦めた場合、再生自体はまだ止まっていない。
+      // 🔊 ⏳ タイムアウト等で待ちを諦めた場合、再生自体はまだ止まっていない。
       // 止めずにリトライすると同じ文が重なって再生されるため、必ず止める
       // （元の Go 版はコンテキストのキャンセルで再生自体が止まっていた）。
       try {

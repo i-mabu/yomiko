@@ -13,9 +13,7 @@ import { YomikoStore } from "../store.js";
 import { TtsCache } from "../ttsCache.js";
 import { VoicevoxClient } from "../voicevox.js";
 
-// ==========================================
 // 🧪 再生キュー / プレイヤーのテスト
-// ==========================================
 
 interface NotifyCall {
   guildId: string;

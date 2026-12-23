@@ -1,6 +1,4 @@
-// ==========================================
 // 📡 Discord イベント処理
-// ==========================================
 
 import { EmbedBuilder, type Client, type Guild } from "discord.js";
 import { normalizeText, runeLength } from "./normalize.js";
@@ -69,7 +67,7 @@ export function registerEvents(client: Client, ctx: CommandContext): void {
         .setColor(EMBED_COLOR_ERROR)
         .setFooter({ text: "🔊 よみこ" })
         .setTimestamp(new Date());
-      // ⏳ defer 済みの場合は reply() できないため editReply でエラーを
+      // ⚠️ ⏳ defer 済みの場合は reply() できないため editReply でエラーを
       // 確定させる（以前はここで return してしまい、応答が「考え中」の
       // まま残っていた）。
       if (interaction.deferred) {

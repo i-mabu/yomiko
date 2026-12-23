@@ -3,9 +3,7 @@ import { unlink } from "node:fs/promises";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-// ==========================================
 // 🔊 VOICEVOX Engine 連携
-// ==========================================
 // VOICEVOX Engine との通信。audio_query → synthesis の2段階で合成する。
 // 接続できなくても例外を投げるだけで、Bot 本体は落とさない。
 export interface VoicevoxSpeakerStyle {
@@ -69,7 +67,7 @@ export class VoicevoxClient {
     return this.baseUrl;
   }
 
-  // ⏳ fetch の解決だけでなく、レスポンスボディの消費（handler）まで
+  // 🌐 ⏳ fetch の解決だけでなく、レスポンスボディの消費（handler）まで
   // タイムアウトの対象にする。ヘッダ受信後にボディが止まると、
   // fetch の解決時点でタイマーを解除する作りでは無期限に待ってしまう
   // （合成の直列化ロックごと全体が止まる）。
@@ -94,7 +92,7 @@ export class VoicevoxClient {
     try {
       return await handler(res);
     } catch (error) {
-      // ⏳ 自分のタイムアウトで中断した場合、ボディ読み取り側が汎用エラー
+      // ⚠️ ⏳ 自分のタイムアウトで中断した場合、ボディ読み取り側が汎用エラー
       // （JSON パース失敗など）に姿を変えていてもタイムアウトとして報告する。
       if (
         controller.signal.aborted ||

@@ -1,6 +1,4 @@
-// ==========================================
 // 🚀 エントリポイント
-// ==========================================
 
 import { ActivityType, Client, GatewayIntentBits, Partials } from "discord.js";
 import { loadConfig } from "./config.js";
