@@ -1,21 +1,26 @@
-## Summary
+## Summary / 概要
 
-<!-- この PR の概要 -->
+<!-- What this PR changes and why. / 何を変更したか、なぜ変更したか -->
+
+## Related issue / 関連イシュー
 
 Closes #
 
-## Changes
+<!-- One issue per small topic; keep this PR to that topic.
+     イシューは小さい話題ごとに一つ。このPRもその話題に絞ってください。 -->
 
-<!-- 変更点（箇条書き） -->
+## Changes / 変更点
 
-## Tests
+-
 
-<!-- 実行したテストと結果 -->
+## Verification / 検証
+
+<!-- Tests and checks run, and their results. / 実行したテスト・確認と結果 -->
 
 ## Checklist
 
-- [ ] Tests pass
-- [ ] Documentation updated (README / DESIGN / CHANGELOG) if needed
-
+- [ ] Tests/checks pass, and results are written above
 - [ ] Progress, decisions, verification results, and remaining work are
       recorded as memo comments on the issue
+- [ ] Documentation updated (README / DESIGN / CHANGELOG) if needed
+- [ ] No secrets or personal information included
