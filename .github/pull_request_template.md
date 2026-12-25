@@ -16,3 +16,6 @@ Closes #
 
 - [ ] Tests pass
 - [ ] Documentation updated (README / DESIGN / CHANGELOG) if needed
+
+- [ ] Progress, decisions, verification results, and remaining work are
+      recorded as memo comments on the issue
