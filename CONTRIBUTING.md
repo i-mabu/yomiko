@@ -1,5 +1,7 @@
 # Contributing
 
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+
 This project follows a unified development workflow shared across the
 maintainer's repositories.
 

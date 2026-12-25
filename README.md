@@ -1,252 +1,264 @@
 # 🔊 yomiko
 
-Discordの会話をVOICEVOXで読み上げるBotです。
+[English](README.md) | [日本語](README.ja.md)
 
-元リポジトリ `inumabu/yomiage`（Go製 v5.3.6）を、TypeScript + discord.js 1プロセスで完全リニューアルしたものです。本リポジトリはフリート再構築（2026-11-29）に伴い、同一仕様のまま新規に作り直したもので、バージョンは 1.0.0 から数え直しています。仕様の継承内容は [DESIGN.md](DESIGN.md) に記録しています。
+A Discord bot that reads chat aloud with VOICEVOX.
 
-| 項目       | 内容                                       |
-| ---------- | ------------------------------------------ |
-| バージョン | 1.0.0                                      |
-| 状態       | 開発中                                     |
-| 稼働先     | 不明（リポジトリ内にデプロイ先の記録なし） |
-| 実装       | TypeScript（Node.js 24+、discord.js 14）   |
-| 更新履歴   | [CHANGELOG.md](CHANGELOG.md)               |
+| Item | Detail |
+| --- | --- |
+| Version | 1.0.0 |
+| Status | Milestone release published (production use not verified) |
+| Runs on | Not recorded in this repository |
+| Implementation | TypeScript (Node.js 24+, discord.js 14) |
+| Changelog | [CHANGELOG.md](CHANGELOG.md) |
 
-## ✨ 機能
+Design decisions are recorded in [DESIGN.md](DESIGN.md) (Japanese).
 
-- VCのテキストチャンネルを自動で読み上げ（キュー付き、最大30件）
-- VOICEVOX Engine（`audio_query` → `synthesis`）で音声合成
-- TTSキャッシュ（SHA-256キー、TTL 7日、容量上限 256MiB、mtimeベースLRU）
-- 話者・音量・速度・ピッチをサーバー別／ユーザー別に設定可能
-- 読み替え辞書（サーバー別）
-- URL・メンション・絵文字・コードブロックを読みやすい形に正規化して読む
-- VOICEVOXが未接続でもBotは落ちず、わかりやすいエラー表示
-- ffmpeg不要（VOICEVOXのWAVを内蔵で48kHzステレオPCMへ変換）
-- VCにBotだけになったら自動退出（既定60秒後）
+## ✨ Features
 
-## 📝 使い方（コマンド一覧）
+- Automatically reads the text channel of the voice channel it is in (queued, max 30)
+- Speech synthesis via VOICEVOX Engine (`audio_query` -> `synthesis`)
+- TTS cache (SHA-256 keys, 7-day TTL, 256 MiB cap, mtime-based LRU)
+- Speaker, volume, speed, and pitch configurable per server and per user
+- Reading dictionary (per server)
+- Normalizes URLs, mentions, emoji, and code blocks into readable form
+- Stays up with a clear error message even when VOICEVOX is unreachable
+- No ffmpeg needed (VOICEVOX WAV is converted in-process to 48 kHz stereo PCM)
+- Auto-leaves when left alone in a voice channel (default after 60 seconds)
 
-すべてスラッシュコマンドで使えます。`!` 付きのメッセージコマンド（17件）も使えます（返信は公開Embed）。
+## 📝 Usage (commands)
 
-### 基本（誰でも）
+All commands are slash commands. `!` message commands (17) also work (replies are public embeds).
 
-| コマンド      | 説明                                          |
-| ------------- | --------------------------------------------- |
-| `/join`       | 自分のいるVCに接続して読み上げを開始します    |
-| `/leave`      | VCから切断して読み上げを終了します            |
-| `/say <text>` | 指定したテキストを読み上げます（120文字以内） |
-| `/status`     | 読み上げの現在状態を表示します                |
-| `/queue`      | 待機中の読み上げキューを表示します            |
-| `/help`       | 利用できるコマンドを表示します                |
-| `/speakers`   | VOICEVOXの話者一覧を表示します                |
-| `/voicevox`   | VOICEVOX Engineへの接続を確認します           |
-| `/ping`       | Botの応答状態を確認します                     |
+### Basic (everyone)
 
-### キュー操作（管理者）
+| Command | Description |
+| --- | --- |
+| `/join` | Join your voice channel and start reading |
+| `/leave` | Disconnect and stop reading |
+| `/say <text>` | Read the given text (up to 120 characters) |
+| `/status` | Show current reading status |
+| `/queue` | Show the pending reading queue |
+| `/help` | Show available commands |
+| `/speakers` | List VOICEVOX speakers |
+| `/voicevox` | Check the VOICEVOX Engine connection |
+| `/ping` | Check bot responsiveness |
 
-| コマンド          | 説明                                                         |
-| ----------------- | ------------------------------------------------------------ |
-| `/skip`           | 現在の読み上げをスキップします（待機キューは残ります）       |
-| `/clear`          | 待機中の読み上げをすべて取り消します                         |
-| `/remove <index>` | 待機キューから指定番号の文を削除します                       |
-| `/pause`          | 次の読み上げを一時停止します（再生中の文は最後まで流れます） |
-| `/resume`         | 読み上げを再開します                                         |
+### Queue control (administrators)
 
-### 設定（管理者）
+| Command | Description |
+| --- | --- |
+| `/skip` | Skip the current reading (queue is kept) |
+| `/clear` | Cancel all pending readings |
+| `/remove <index>` | Remove the numbered item from the queue |
+| `/pause` | Pause the next reading (the current one plays to the end) |
+| `/resume` | Resume reading |
 
-| コマンド                      | 説明                                                               |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `/speaker <id>`               | サーバーの話者IDを変更します（1以上）                              |
-| `/volume <value>`             | サーバーの音量を変更します（0.0〜2.0）                             |
-| `/speed <value>`              | サーバーの読み上げ速度を変更します（0.5〜2.0）                     |
-| `/pitch <value>`              | サーバーのピッチを変更します（-0.15〜0.15）                        |
-| `/channel <action> <channel>` | 読み上げ対象チャンネルを設定します（`allow` / `block` / `remove`） |
-| `/user <action> <user>`       | 読み上げ対象ユーザーを設定します（`block` / `remove`）             |
-| `/toggle <on\|off>`           | 読み上げのON/OFFを切り替えます                                     |
-| `/dict <add\|remove\|list>`   | 読み替え辞書を設定します（`add <単語> <読み>`）                    |
+### Settings (administrators)
 
-### 自分の声（誰でも）
+| Command | Description |
+| --- | --- |
+| `/speaker <id>` | Change the server speaker ID (1 or higher) |
+| `/volume <value>` | Change the server volume (0.0-2.0) |
+| `/speed <value>` | Change the server reading speed (0.5-2.0) |
+| `/pitch <value>` | Change the server pitch (-0.15 to 0.15) |
+| `/channel <action> <channel>` | Configure read-aloud channels (`allow` / `block` / `remove`) |
+| `/user <action> <user>` | Configure read-aloud users (`block` / `remove`) |
+| `/toggle <on\|off>` | Turn reading on/off |
+| `/dict <add\|remove\|list>` | Manage the reading dictionary (`add <word> <reading>`) |
 
-| コマンド                                          | 説明                                                                   |
-| ------------------------------------------------- | ---------------------------------------------------------------------- |
-| `/myvoice set [speaker] [volume] [speed] [pitch]` | 自分だけの話者・音量・速度・ピッチを設定します（サーバー既定より優先） |
-| `/myvoice show`                                   | 自分の声の設定を表示します                                             |
-| `/myvoice reset`                                  | 自分の声の設定をリセットします                                         |
+### Your own voice (everyone)
 
-### ボタン
+| Command | Description |
+| --- | --- |
+| `/myvoice set [speaker] [volume] [speed] [pitch]` | Set your own speaker/volume/speed/pitch (overrides server defaults) |
+| `/myvoice show` | Show your voice settings |
+| `/myvoice reset` | Reset your voice settings |
 
-Botの返信にはボタン行が付きます: 🎙️ 接続 / 🛑 終了 / 📊 状態 / 📚 キュー / 🧹 全消去。全消去ボタンも管理者専用です。
+### Buttons
 
-## 🚀 セットアップ
+Bot replies carry a button row: 🎙️ Join / 🛑 Leave / 📊 Status / 📚 Queue / 🧹 Clear all.
+The clear-all button is administrator-only.
 
-### 必要条件
+## 🚀 Setup
 
-- Node.js 24以上
-- VOICEVOX Engine（`http://localhost:50021` で待ち受け、または別ホスト）
-- Discord Bot Token（Developer Portalで発行）
-- Botに必要なIntent: Guilds、Guild Messages、**Message Content**（特権インテント。Developer Portalで有効化すること）、Guild Voice States
-- Botに必要な権限: VCへの接続・発言、メッセージ送信、Embed送信
+### Requirements
+
+- Node.js 24 or later
+- VOICEVOX Engine (listening on `http://localhost:50021`, or another host)
+- A Discord bot token (from the Developer Portal)
+- Bot intents: Guilds, Guild Messages, **Message Content** (privileged; enable it in the Developer Portal), Guild Voice States
+- Bot permissions: connect/speak in voice channels, send messages, send embeds
 
 ```bash
 git clone https://github.com/i-mabu/yomiko.git
 cd yomiko
 cp .env.example .env
-# .env を編集して DISCORD_TOKEN / DISCORD_APPLICATION_ID を入れる
+# Edit .env and set DISCORD_TOKEN / DISCORD_APPLICATION_ID
 npm ci
 npm run build
-npm run sync:commands   # スラッシュコマンドを上書き同期（初回必須）
+npm run sync:commands   # overwrite-sync slash commands (required once)
 ```
 
-`.env` の設定例は [.env.example](.env.example) を参照してください。
+See [.env.example](.env.example) for a sample configuration.
 
-> コマンド同期は `npm run sync:commands` が唯一の登録場所です。Bot起動時に自動同期はしません。`DISCORD_GUILD_ID` を指定するとそのサーバーへ同期（開発中の即時反映用）、未指定ならグローバル同期です。コマンドをすべて削除するには `npm run clear:commands` を使います。
+> `npm run sync:commands` is the only place commands are registered; the bot never syncs on startup.
+> With `DISCORD_GUILD_ID` set, commands sync to that server (instant, for development); otherwise they sync globally.
+> Use `npm run clear:commands` to delete all commands.
 
-### 起動
+### Running
 
 ```bash
 npm start
 ```
 
-開発時は `npm run dev`（tsxで直接起動）も使えます。
+For development, `npm run dev` (tsx) also works.
 
-### 環境変数
+### Environment variables
 
-| 変数                         |                   既定値 | 用途                                                        |
-| ---------------------------- | -----------------------: | ----------------------------------------------------------- |
-| `DISCORD_TOKEN`              |             なし（必須） | Discord Botトークン                                         |
-| `DISCORD_APPLICATION_ID`     |       なし（同期に必須） | DiscordアプリケーションID                                   |
-| `DISCORD_GUILD_ID`           |                     空欄 | 開発中にスラッシュコマンドを即時反映するサーバーID          |
-| `VOICEVOX_URL`               | `http://localhost:50021` | VOICEVOX EngineのURL                                        |
-| `VOICEVOX_SPEAKER`           |                      `3` | 初期話者ID                                                  |
-| `DATA_DIR`                   |                 `./data` | 設定DB・キャッシュの保存先                                  |
-| `YOMIKO_CACHE_DIR`           |     `DATA_DIR/cache/tts` | TTSキャッシュディレクトリ                                   |
-| `YOMIKO_CACHE_TTL`           |                   `168h` | キャッシュの有効期間（単位 s/m/h/d、数値のみはミリ秒）      |
-| `YOMIKO_CACHE_MAX_BYTES`     |              `268435456` | キャッシュ総容量の上限（バイト）                            |
-| `YOMIKO_MAX_AUDIO_BYTES`     |               `33554432` | 1音声ファイルの上限（バイト）                               |
-| `YOMIKO_AUTO_LEAVE_DELAY_MS` |                  `60000` | VCにBotだけになってから自動退出するまでの待ち時間（ミリ秒） |
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DISCORD_TOKEN` | none (required) | Discord bot token |
+| `DISCORD_APPLICATION_ID` | none (required for sync) | Discord application ID |
+| `DISCORD_GUILD_ID` | empty | Server ID for instant command sync during development |
+| `VOICEVOX_URL` | `http://localhost:50021` | VOICEVOX Engine URL |
+| `VOICEVOX_SPEAKER` | `3` | Initial speaker ID |
+| `DATA_DIR` | `./data` | Where the settings DB and cache live |
+| `YOMIKO_CACHE_DIR` | `DATA_DIR/cache/tts` | TTS cache directory |
+| `YOMIKO_CACHE_TTL` | `168h` | Cache lifetime (units s/m/h/d; bare numbers are milliseconds) |
+| `YOMIKO_CACHE_MAX_BYTES` | `268435456` | Total cache size cap (bytes) |
+| `YOMIKO_MAX_AUDIO_BYTES` | `33554432` | Per-audio-file size cap (bytes) |
+| `YOMIKO_AUTO_LEAVE_DELAY_MS` | `60000` | Wait before auto-leaving when alone in VC (milliseconds) |
 
-## 🔄 運用
+## 🔄 Operations
 
-### 設定の保存先
+### Where settings live
 
-- `data/yomiko.db`（SQLite）: サーバー別設定、ユーザー別声設定、チャンネル／ユーザー除外、辞書
-- `data/cache/tts/`（WAV）: TTSキャッシュ。削除しても再生成されるため、バックアップ対象外です
+- `data/yomiko.db` (SQLite): per-server settings, per-user voice settings, channel/user exclusions, dictionary
+- `data/cache/tts/` (WAV): TTS cache. Regenerated if deleted, so it needs no backup
 
-バックアップは `data/yomiko.db` をコピーするだけです。例:
+Backing up is just copying `data/yomiko.db`:
 
 ```bash
 cp data/yomiko.db "yomiko-$(date +%Y%m%d-%H%M%S).db"
 ```
 
-### VPS + pm2 での運用
+### VPS + pm2
 
 ```bash
-# Node.js 24 と pm2 を入れる（Ubuntuの例）
+# Install Node.js 24 and pm2 (Ubuntu example)
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs
 sudo npm install -g pm2
 
-# Botを配置してビルド・コマンド同期
+# Deploy the bot, build, sync commands
 git clone https://github.com/i-mabu/yomiko.git ~/yomiko
 cd ~/yomiko
-cp .env.example .env   # トークン等を入れる
+cp .env.example .env   # fill in the token etc.
 npm ci
 npm run build
 npm run sync:commands
 
-# pm2で起動・自動起動設定
+# Start under pm2 and enable autostart
 pm2 start ecosystem.config.cjs
-pm2 startup   # 表示されたコマンドを実行する
+pm2 startup   # run the command it prints
 pm2 save
 ```
 
-日常の操作:
+Day-to-day:
 
 ```bash
-pm2 status            # 状態確認
-pm2 logs yomiko       # ログ確認
-pm2 restart yomiko    # 再起動（更新後に実行）
-pm2 stop yomiko       # 停止
+pm2 status            # status
+pm2 logs yomiko       # logs
+pm2 restart yomiko    # restart (after updates)
+pm2 stop yomiko       # stop
 ```
 
-更新手順（VOICEVOX Engineは別途起動しておくこと）:
+Updating (keep VOICEVOX Engine running separately):
 
 ```bash
 cd ~/yomiko
 git pull --ff-only
 npm ci
 npm run build
-npm run sync:commands   # コマンド定義が変わったときのみ
+npm run sync:commands   # only when command definitions changed
 pm2 restart yomiko
 ```
 
-> `ecosystem.config.cjs` がリポジトリ直下の `.env` を解析して環境変数として渡すため、pm2用の `.env` 読み込み設定は不要です。Node 24未満では `node:sqlite` に必要な `--experimental-sqlite` を自動で付けます（Node 24では不要）。
+> `ecosystem.config.cjs` parses the repository-root `.env` and passes it as environment variables,
+> so no extra pm2 env loading is needed. On Node below 24 it automatically adds `--experimental-sqlite`
+> for `node:sqlite` (not needed on Node 24).
 
-#### VOICEVOXを別ホストに置く場合
+#### VOICEVOX on another host
 
-`.env` の `VOICEVOX_URL` を `http://<VOICEVOXホスト>:50021` に変えるだけです。VOICEVOXの50021番は、Botホストからのみ到達できるようにファイアウォールで制限してください（同一ホスト・LAN内・Tailscale等）。
+Just point `VOICEVOX_URL` in `.env` at `http://<VOICEVOX host>:50021`.
+Restrict port 50021 with a firewall so only the bot host can reach it (same host, LAN, Tailscale, etc.).
 
-### トラブルシューティング
+### Troubleshooting
 
-#### `VOICEVOXに接続できませんでした` と出る
+#### "Could not connect to VOICEVOX"
 
-1. VOICEVOX Engineが起動しているか確認します（`curl http://localhost:50021/version`）。
-2. `.env` の `VOICEVOX_URL` のホスト名・ポートを確認します。
-3. 分離構成では、BotホストからVOICEVOXホストのTCP `50021` に到達できるか確認します。
+1. Check VOICEVOX Engine is running (`curl http://localhost:50021/version`).
+2. Check the host/port in `VOICEVOX_URL` in `.env`.
+3. In a split setup, check the bot host can reach TCP `50021` on the VOICEVOX host.
 
-`/voicevox` コマンドで接続状態（バージョン・話者数）を確認できます。
+`/voicevox` shows connection status (version, speaker count).
 
-#### スラッシュコマンドが表示されない
+#### Slash commands do not appear
 
-- `npm run sync:commands` を実行したか確認します（グローバル同期は反映に最大1時間かかることがあります。開発中は `DISCORD_GUILD_ID` を指定してギルド同期すると即時反映されます）。
-- Botの再招待が必要な場合があります（`applications.commands` スコープ付きで招待し直す）。
+- Check you ran `npm run sync:commands` (global sync can take up to an hour; use `DISCORD_GUILD_ID` guild sync for instant reflection while developing).
+- You may need to re-invite the bot with the `applications.commands` scope.
 
-#### 音声が出ない
+#### No audio
 
-- BotがVCに接続しているか、`/status` で確認します。
-- サーバーの音量設定が0になっていないか、`/status` で確認します。
-- VOICEVOXの話者IDが存在するか、`/speakers` で確認します。
-- `pm2 logs yomiko` で再生失敗のログが出ていないか確認します。
+- Check the bot is connected to VC with `/status`.
+- Check the server volume is not 0 with `/status`.
+- Check the VOICEVOX speaker ID exists with `/speakers`.
+- Check `pm2 logs yomiko` for playback failures.
 
-#### `DISCORD_TOKEN is required` で起動しない
+#### Fails to start with `DISCORD_TOKEN is required`
 
-`.env` がリポジトリ直下にあるか、`DISCORD_TOKEN` が設定されているか確認します。
+Check `.env` is at the repository root and `DISCORD_TOKEN` is set.
 
-#### `node:sqlite` のエラーが出る（Node 24未満の場合）
+#### `node:sqlite` errors (Node below 24)
 
-Node 24以上を使うか、pm2起動時（`ecosystem.config.cjs` 経由）であれば自動で `--experimental-sqlite` が付きます。直接 `node dist/index.js` で動かす場合は `node --experimental-sqlite dist/index.js` としてください。
+Use Node 24+, or start via pm2 (`ecosystem.config.cjs`), which adds `--experimental-sqlite` automatically.
+Running directly, use `node --experimental-sqlite dist/index.js`.
 
-## 🧪 テスト
+## 🧪 Tests
 
 ```bash
-npm run typecheck   # 型チェック
-npm run build       # ビルド（dist/）
-npm test            # テスト（node:test）
-npm run dev         # 開発起動（tsx）
+npm run typecheck   # type check
+npm run build       # build (dist/)
+npm test            # tests (node:test)
+npm run dev         # development run (tsx)
 ```
 
-テストは `src/test/` にあります（設定の永続化・除外判定・辞書・正規化・WAV変換・TTSキャッシュ・VOICEVOXモック連携・再生キュー・コマンド定義の同一性）。
+Tests live in `src/test/` (settings persistence, exclusion checks, dictionary, normalization,
+WAV conversion, TTS cache, VOICEVOX mock integration, playback queue, command-definition identity).
 
-一括ビルド（依存関係のインストール → 型チェック → ビルド → テスト）は `build.sh` / `build.bat` でも実行できます。
+`build.sh` / `build.bat` run install, typecheck, build, and tests in one command.
 
-## 📋 仕様メモ
+## 📋 Behavior notes
 
-- 対象: BotがVCに接続中で、読み上げがONのサーバーのテキストチャンネルへのメッセージ（Botの発言・DM・`!` コマンドは対象外）
-- 文字数: 正規化後の本文が120文字（ルーン）以内。超えたメッセージは無言で読み飛ばします
-- 除外: 禁止ユーザー → 禁止チャンネル → 許可チャンネル（1件でも登録するとホワイトリスト化）の優先順で判定します
-- 正規化: URL・招待リンクは「URL」、メンションは表示名、チャンネルメンションは「#チャンネル名」、カスタム絵文字・Unicode絵文字・コードブロックは読み飛ばし、スポイラーは中身だけ読みます。辞書は最長一致で置換します
-- キュー: 最大30件。満杯時は自動読み上げは無言で破棄、`/say` はエラーを返します
-- 再生失敗時: 500ms間隔で最大2回リトライし、それでも失敗したら通知チャンネルへ公開Embedで知らせ、その文は破棄して次へ進みます
-- 自動退出: VCにBotだけになったら既定60秒後に自動退出します（誰か参加すれば取り消し）
+- Scope: messages in text channels of servers where the bot is in VC and reading is ON (bot messages, DMs, and `!` commands excluded)
+- Length: normalized text up to 120 characters (runes). Longer messages are silently skipped
+- Exclusions are checked in order: blocked user -> blocked channel -> allowed channels (registering any makes it a whitelist)
+- Normalization: URLs/invite links become "URL", mentions become display names, channel mentions become "#channel-name", custom/Unicode emoji and code blocks are skipped, spoilers are read by content only. The dictionary replaces by longest match
+- Queue: max 30. When full, automatic readings are silently dropped and `/say` returns an error
+- Playback failures: retried up to 2 times at 500 ms intervals; if still failing, a public embed notifies the channel, that sentence is dropped, and playback continues
+- Auto-leave: 60 seconds after being left alone in VC by default (cancelled if someone joins)
 
-## 🧭 判断記録
+## 🧭 Design records
 
-設計判断とパリティ（作り直し前との同一性）の記録は [DESIGN.md](DESIGN.md) にまとめています。元の Go 版 `yomiage` の機能分析は [docs/analysis.md](docs/analysis.md) を参照してください。
+Design decisions are in [DESIGN.md](DESIGN.md); the feature analysis is in [docs/analysis.md](docs/analysis.md) (both Japanese).
 
-## 🔗 関連
+## 🔗 Related
 
-📜 更新履歴: [CHANGELOG.md](CHANGELOG.md)
+📜 Changelog: [CHANGELOG.md](CHANGELOG.md)
+🤝 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)
+🔒 Security: [SECURITY.md](SECURITY.md) / [SECURITY.ja.md](SECURITY.ja.md)
 
-## 📄 ライセンス
+## 📄 License
 
-ライセンスは未定です。元の `inumabu/yomiage` は作者 inumabu のカスタムライセンスで公開されていたため、公開前にライセンス方針を決めて `LICENSE` を追加してください。
+[MIT License](LICENSE).
