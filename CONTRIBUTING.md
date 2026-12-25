@@ -68,3 +68,19 @@ project documents otherwise.
   and commits are GPG-signed.
 - Never write secrets or personal information in issues or pull
   requests; mask them first.
+
+## Dependency updates
+
+- Direct dependencies are declared in `package.json` and transitive ones are
+  pinned in `package-lock.json`. Install with `npm ci` (lockfile-exact);
+  do not proceed after rewriting the lockfile with `npm install`.
+- Updates arrive as Dependabot PRs (weekly; minor/patch grouped, major
+  separate, GitHub Actions included). Merge only when CI (build and
+  `npm audit`) is green. Review major updates for impact before merging.
+- To update manually, change `package.json` and `package-lock.json` in the
+  same change and pass `npm ci` and `npm audit`.
+- Audit exclusions are allowed one at a time, only when no fixed version
+  exists, with the reason and confirmation date recorded. Remove the
+  exclusion and upgrade once a fix is released.
+- To roll back, revert the update commit so the declaration and lockfile
+  return together. Never revert only one of them.

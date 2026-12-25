@@ -82,3 +82,29 @@ jobs:
           npm test 2>&1 | tee /tmp/test.log
           # 🧪 テスト0件のまま成功扱いになるのを防ぐ
           grep -Eq 'pass [1-9][0-9]*$' /tmp/test.log
+
+  # 📌 既知の脆弱性がある依存で失敗させる
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # 💡 監査対象が読めていることを件数で確かめてから監査する
+      - name: Check lockfile
+        run: |
+          node -e '
+            const lock = require("./package-lock.json");
+            const count = Object.keys(lock.packages || {}).length;
+            console.log(`lockfile packages: ${count}`);
+            if (count < 10) { console.error("ロックの件数が少なすぎます"); process.exit(1); }
+          '
+      - name: Audit dependencies
+        run: npm audit --package-lock-only --audit-level=low
