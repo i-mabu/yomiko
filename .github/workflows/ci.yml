@@ -1,27 +1,70 @@
+# 📌 CI（対応Node版のマトリクス＋Windowsでも検証する）
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# 💡 キャンセルはPRのみ。mainへのpushは最後まで検証する
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
-    name: build and test
-    runs-on: ubuntu-latest
+    name: build and test (Node ${{ matrix.node }} / ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      # 💡 1件失敗しても残りの組み合わせの結果を見られるようにする
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 24
+          - os: ubuntu-latest
+            node: 26
+          - os: windows-latest
+            node: 24
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # 🔐 秘密情報スキャン（検出値はログへ出さず場所と種別のみ。Linux側で1回）
+      - name: Secret scan
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: python3 scripts/check-secrets.py
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: ${{ matrix.node }}
           cache: npm
+
+      # 💡 package.jsonとpackage-lock.jsonの版がずれたまま進むのを防ぐ
+      - name: Version consistency
+        shell: bash
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const lock = require("./package-lock.json");
+            const lockVer = lock.packages && lock.packages[""] && lock.packages[""].version;
+            if (pkg.version !== lock.version || pkg.version !== lockVer) {
+              console.error(`版が一致しません: package.json=${pkg.version} lock=${lock.version}/${lockVer}`);
+              process.exit(1);
+            }
+            if (!/^\d+\.\d+\.\d+$/.test(pkg.version)) {
+              console.error(`版の形式が不正です: ${pkg.version}`);
+              process.exit(1);
+            }
+          '
 
       - name: Install dependencies
         run: npm ci
@@ -33,4 +76,9 @@ jobs:
         run: npm run build
 
       - name: Test
-        run: npm test
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/test.log
+          # 🧪 テスト0件のまま成功扱いになるのを防ぐ
+          grep -Eq 'pass [1-9][0-9]*$' /tmp/test.log

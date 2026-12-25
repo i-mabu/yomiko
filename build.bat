@@ -10,6 +10,8 @@ where node >nul 2>nul || goto :fail_node
 where npm >nul 2>nul || goto :fail_npm
 node --version
 call npm --version
+rem ⚙️ engines（Node 24以上）を満たさない環境では早めに止める
+node -e "process.exit(parseInt(process.versions.node,10)<24?1:0)" || goto :fail_nodever
 
 echo.
 echo === [2/5] 依存関係のインストール ===
@@ -38,6 +40,10 @@ exit /b 0
 :fail_node
 echo BUILD FAILED: node が見つかりません。Node.js 24 以上をインストールしてください。 1>&2
 exit /b 1
+:fail_nodever
+echo BUILD FAILED: Node.js 24 以上が必要です。 1>&2
+exit /b 1
+
 :fail_npm
 echo BUILD FAILED: npm が見つかりません。 1>&2
 exit /b 1

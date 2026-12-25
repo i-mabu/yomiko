@@ -2,6 +2,12 @@
 
 更新履歴はこのファイルに記録します。
 
+## [Unreleased]
+
+- CIをNode 24/26＋Windowsのマトリクス化し、mainへのpushはキャンセルしない（PRのみ）よう変更。版一致検証（package.json / package-lock.json）・秘密情報スキャン（検出値は表示せず場所と種別のみ）・テスト0件ガードを追加
+- Releaseは型チェック・ビルド・テストとタグ／版一致・CHANGELOG節の検証を通ってから公開するよう変更（従来は無検証）。書き込み権限はReleaseジョブのみに限定
+- engines（Node 24以上）を`.npmrc`のengine-strictとbuild.sh / build.batの前提チェックで実効化
+
 ## v1.0.0（2026-11-29）
 
 - 本番反映: 未反映（本番稼働は確認していない。節目タグのみ）

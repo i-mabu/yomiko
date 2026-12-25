@@ -18,6 +18,9 @@ command -v node >/dev/null 2>&1 || fail "node が見つかりません。Node.js
 command -v npm >/dev/null 2>&1 || fail "npm が見つかりません。"
 node --version
 npm --version
+# ⚙️ engines（Node 24以上）を満たさない環境では早めに止める
+node -e 'process.exit(parseInt(process.versions.node, 10) < 24 ? 1 : 0)' \
+  || fail "Node.js 24 以上が必要です（現在: $(node --version)）"
 
 step "2/5" "依存関係のインストール"
 if [ -f package-lock.json ]; then

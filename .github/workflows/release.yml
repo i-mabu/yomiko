@@ -1,42 +1,83 @@
-# 📦 節目タグからReleaseを作成する
+# 📦 節目タグからReleaseを作成する（検証を通ってから公開する）
 name: Release
 
 on:
   push:
     tags: ["v*.*.*"]
 
+# 🔐 既定は読み取りのみ。書き込みはReleaseジョブだけに絞る
 permissions:
-  contents: write
+  contents: read
+
+# 💡 同じタグのReleaseを同時に作らない（キャンセルはせず直列化する）
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # 🔐 秘密情報スキャン（検出値はログへ出さず場所と種別のみ）
+      - name: 秘密情報スキャン
+        run: python3 scripts/check-secrets.py
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      # 💡 タグとpackage.json / package-lock.jsonの版が一致するか確認する
+      - name: 版の一致確認
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const lock = require("./package-lock.json");
+            const base = process.env.TAG.replace(/^v/, "").split("-")[0];
+            const lockVer = lock.packages && lock.packages[""] && lock.packages[""].version;
+            if (pkg.version !== base || lock.version !== base || lockVer !== base) {
+              console.error(`タグ ${process.env.TAG} と版が一致しません: package.json=${pkg.version} lock=${lock.version}/${lockVer}`);
+              process.exit(1);
+            }
+          '
+
+      # 🧪 無検証のまま公開しない（型チェック・ビルド・テストを通す）
+      - name: 検証（型チェック・ビルド・テスト）
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+          test -s dist/index.js
+          set -o pipefail
+          npm test 2>&1 | tee /tmp/test.log
+          grep -Eq 'pass [1-9][0-9]*$' /tmp/test.log
+
       - name: CHANGELOGの該当節でReleaseを作成する
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, sys
+          import os, pathlib, re, sys
           tag = os.environ["TAG"]
-          lines = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
-          section, capturing = [], False
-          for line in lines:
-              if line.startswith("## "):
-                  if capturing:
-                      break
-                  capturing = tag in line
-                  continue
-              if capturing:
-                  section.append(line)
-          body = "\n".join(section).strip()
-          if not body:
-              sys.exit(f"CHANGELOG.md に {tag} の節がありません")
+          base = tag.lstrip("v").split("-")[0]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## v?{re.escape(base)}(?:\s|（|$).*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if not m or not m.group(1).strip():
+              sys.exit(f"CHANGELOG.md に {tag} の節がありません（空の節も不可）")
+          body = m.group(1).strip()
+          if "本番反映" not in body:
+              body = "本番反映: 未反映（節目タグのみ）\n実機確認: 未実施\n\n" + body
           pathlib.Path("release-notes.md").write_text(body + "\n", encoding="utf-8")
           PY
           title="$(basename "$GITHUB_REPOSITORY") $TAG"
