@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- CONTRIBUTING・SECURITYを日本語正本化し（日本語 `*.md`／英語 `*.en.md`）、言語切替リンクと参照を更新した。
+
 - ドキュメント構成を最適化: 日本語READMEを正本（`README.md`）とし、英語版を `README.en.md` へ移した（言語切替リンクと参照を更新）。
 
 - 依存関係の不安定化を防ぐ機構をそろえた（Dependabotのminor/patchグループ化・major分離、CI依存監査 `npm audit`、更新・戻し手順の文書化）

@@ -249,8 +249,8 @@ npm run dev         # 開発起動（tsx）
 ## 🔗 関連
 
 📜 更新履歴: [CHANGELOG.md](CHANGELOG.md)
-🤝 コントリビューション: [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)
-🔒 セキュリティ: [SECURITY.md](SECURITY.md) / [SECURITY.ja.md](SECURITY.ja.md)
+🤝 コントリビューション: [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.en.md](CONTRIBUTING.en.md)
+🔒 セキュリティ: [SECURITY.md](SECURITY.md) / [SECURITY.en.md](SECURITY.en.md)
 
 ## 📄 ライセンス
 

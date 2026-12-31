@@ -256,8 +256,8 @@ Design decisions are in [DESIGN.md](DESIGN.md); the feature analysis is in [docs
 ## 🔗 Related
 
 📜 Changelog: [CHANGELOG.md](CHANGELOG.md)
-🤝 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)
-🔒 Security: [SECURITY.md](SECURITY.md) / [SECURITY.ja.md](SECURITY.ja.md)
+🤝 Contributing: [CONTRIBUTING.en.md](CONTRIBUTING.en.md) / [CONTRIBUTING.md](CONTRIBUTING.md)
+🔒 Security: [SECURITY.en.md](SECURITY.en.md) / [SECURITY.md](SECURITY.md)
 
 ## 📄 License
 

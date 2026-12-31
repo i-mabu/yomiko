@@ -1,5 +1,5 @@
-# Security Policy
+# セキュリティポリシー
 
-[English](SECURITY.md) | [日本語](SECURITY.ja.md)
+[日本語](SECURITY.md) | [English](SECURITY.en.md)
 
-If you find a vulnerability, please report it through GitHub's private vulnerability reporting instead of a public issue.
+脆弱性を見つけた場合は、公開IssueではなくGitHubのPrivate vulnerability reportingから報告してください。
