@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 構成最適化: 巨大化した `src/commands.ts`（約45KB）を `command-helpers`（共通部品）/ `command-voice`（読み上げ操作）/ `command-settings`（設定・辞書）/ `command-definitions`（スラッシュコマンド定義）へ分割し、`commands.ts` は振り分けと従来の公開名の再公開だけにした。この環境は依存未導入のため型検査・テストは実行できず、TypeScript変換による構文確認のみ実施した。
+
 - CONTRIBUTING・SECURITYを日本語正本化し（日本語 `*.md`／英語 `*.en.md`）、言語切替リンクと参照を更新した。
 
 - ドキュメント構成を最適化: 日本語READMEを正本（`README.md`）とし、英語版を `README.en.md` へ移した（言語切替リンクと参照を更新）。
